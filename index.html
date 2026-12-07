@@ -495,6 +495,17 @@ a{color:var(--lime)}
 }
 </style>
 
+
+<style>
+#md-driver-portal .md-driver-status{font-size:13px;color:#667085;line-height:1.7;margin:8px 0}
+#md-driver-portal .md-driver-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#md-driver-portal .md-driver-actions button{flex:1;min-width:120px}
+#md-driver-portal .md-request{border:1px solid #dce5e1;border-radius:14px;padding:13px;margin:10px 0;background:#fbfdfc}
+#md-driver-portal .md-request strong{display:block;margin-bottom:6px}
+#md-driver-portal .md-request small{display:block;color:#667085;line-height:1.7}
+#md-driver-portal input{direction:ltr;text-align:left}
+</style>
+
 </head>
 <body>
 
@@ -560,6 +571,11 @@ a{color:var(--lime)}
                 <input type="tel" id="book-phone" maxlength="11" placeholder="مثلاً: 03001234567" dir="ltr" style="text-align:left;">
 
                 <button type="button" id="btn-book" class="btn-green" style="margin-top: 5px; background: #d4af37; color: #000;">ابھی بک کریں</button>
+                <div id="md-passenger-track" class="card" hidden style="margin-top:12px;border:1px solid #d9e6ef;">
+                    <strong>بکنگ کی تازہ صورتحال</strong>
+                    <p id="md-passenger-track-status" role="status" aria-live="polite">بکنگ کا انتظار ہے۔</p>
+                    <a id="md-passenger-driver-call" href="#" hidden style="display:inline-block;padding:10px 14px;background:#16834a;color:white;border-radius:9px;text-decoration:none;">ڈرائیور سے واٹس ایپ پر رابطہ</a>
+                </div>
             </div>
 
             <!-- Areas Cover -->
@@ -622,6 +638,31 @@ a{color:var(--lime)}
                 </div>
 
                 <button type="button" id="btn-driver" class="btn-green">تصدیق کے لیے درخواست جمع کریں</button>
+            </div>
+            <div class="card" id="md-driver-portal" style="margin-top:14px;">
+                <div class="card-title">🚘 Driver Login & Trip Requests</div>
+                <p class="md-driver-status">رجسٹریشن منظور ہونے کے بعد اپنے پاکستانی موبائل نمبر سے SMS کوڈ کے ذریعے لاگ اِن کریں۔</p>
+                <div id="md-driver-auth-box">
+                    <label for="md-driver-phone">پاکستانی موبائل نمبر</label>
+                    <input id="md-driver-phone" type="tel" inputmode="numeric" maxlength="11" placeholder="03001234567">
+                    <button type="button" class="btn-green" id="md-driver-send-otp">SMS کوڈ بھیجیں</button>
+                    <div id="md-driver-otp-step" hidden>
+                        <label for="md-driver-otp">SMS تصدیقی کوڈ</label>
+                        <input id="md-driver-otp" type="text" inputmode="numeric" maxlength="6" placeholder="6 digit code" autocomplete="one-time-code">
+                        <button type="button" class="btn-green" id="md-driver-verify-otp">کوڈ کی تصدیق کریں</button>
+                    </div>
+                </div>
+                <div id="md-driver-workspace" hidden>
+                    <div id="md-driver-login-status" class="md-driver-status" role="status"></div>
+                    <div class="md-driver-actions">
+                        <button type="button" class="btn-green" id="md-driver-online">آن لائن ہوں</button>
+                        <button type="button" class="btn-green" id="md-driver-offline" style="background:#667085">آف لائن ہوں</button>
+                        <button type="button" class="btn-green" id="md-driver-logout" style="background:#b42318">لاگ آؤٹ</button>
+                    </div>
+                    <div class="card-title" style="margin-top:18px">قریب کی بکنگز</div>
+                    <div id="md-driver-requests" class="md-driver-status">آن لائن ہونے کے بعد دستیاب بکنگز یہاں نظر آئیں گی۔</div>
+                </div>
+                <div id="md-driver-message" class="md-driver-status" role="status" aria-live="polite"></div>
             </div>
         </div>
     </div>
@@ -973,6 +1014,34 @@ a{color:var(--lime)}
                 return /^03[0-9]{9}$/.test(phone.replace(/\s+/g, ''));
             }
 
+            // Passenger GPS is optional; booking still works if permission is declined.
+            function mdGetCurrentPosition(){
+                return new Promise(resolve=>{
+                    if(!navigator.geolocation) return resolve(null);
+                    navigator.geolocation.getCurrentPosition(pos=>resolve({lat:pos.coords.latitude,lng:pos.coords.longitude}),()=>resolve(null),{enableHighAccuracy:true,timeout:9000,maximumAge:60000});
+                });
+            }
+            let passengerTrackTimer=null;
+            function mdShowPassengerStatus(message, driverPhone){
+                const box=document.getElementById('md-passenger-track'); if(!box) return;
+                box.hidden=false; document.getElementById('md-passenger-track-status').textContent=message;
+                const link=document.getElementById('md-passenger-driver-call');
+                if(driverPhone){ const d=String(driverPhone).replace(/\D/g,''); const intl=d.startsWith('0')?'92'+d:d; link.href='https://wa.me/'+intl; link.hidden=false; }
+            }
+            function mdTrackPassengerBooking(code, phone){
+                if(passengerTrackTimer) clearInterval(passengerTrackTimer);
+                const check=async()=>{
+                    try{ const {data,error}=await db.rpc('passenger_booking_status',{p_rating_code:code,p_phone:phone}); if(error) throw error; if(!data) return;
+                        if(data.status==='accepted'){ mdShowPassengerStatus('آپ کی بکنگ قبول ہو گئی ہے۔ ڈرائیور: '+(data.driver_name||'تصدیق شدہ ڈرائیور')+'، گاڑی روانہ ہونے کی تیاری میں ہے۔',data.driver_phone);
+                            if('Notification' in window && Notification.permission==='granted') new Notification('MAHFUZ DRIVE',{body:'آپ کی بکنگ قبول ہو گئی ہے۔'});
+                        } else if(data.status==='completed'){mdShowPassengerStatus('آپ کا سفر مکمل ہو گیا ہے۔');clearInterval(passengerTrackTimer);}
+                        else if(data.status==='cancelled'){mdShowPassengerStatus('یہ بکنگ منسوخ ہو گئی ہے۔');clearInterval(passengerTrackTimer);}
+                        else mdShowPassengerStatus('بکنگ موصول ہو گئی ہے۔ قریبی دستیاب ڈرائیور تلاش کیا جا رہا ہے۔');
+                    }catch(e){console.warn('Passenger status check:',e.message);}
+                }; check(); passengerTrackTimer=setInterval(check,7000);
+            }
+            if('Notification' in window && Notification.permission==='default'){ /* Ask only after passenger explicitly books. */ }
+
             // Booking: validate, submit, and always restore the button after any network/database error.
             document.getElementById('btn-book').addEventListener('click', async function() {
                 const button = this;
@@ -1000,6 +1069,7 @@ a{color:var(--lime)}
                 }
                 button.disabled = true; button.textContent = "بکنگ بھیجی جا رہی ہے...";
                 try {
+                    const passengerPosition = await mdGetCurrentPosition();
                     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
                     const bytes = new Uint8Array(10);
                     if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(bytes);
@@ -1010,10 +1080,14 @@ a{color:var(--lime)}
                         pickup_location: pickup, drop_location: drop,
                         vehicle_type: selectedVehicle,
                         ride_type: currentRideType === 'local' ? 'لوکل' : 'شہر سے شہر',
-                        status: 'pending'
+                        status: 'pending',
+                        pickup_latitude: passengerPosition?.lat ?? null,
+                        pickup_longitude: passengerPosition?.lng ?? null
                     }]);
                     if (error) throw error;
                     try { localStorage.setItem('mahfuz_last_booking', JSON.stringify({ code: ratingCode, phone })); } catch (e) {}
+                    mdTrackPassengerBooking(ratingCode, phone);
+                    if('Notification' in window && Notification.permission==='default') Notification.requestPermission().catch(()=>{});
                     alert("✅ آپ کی بکنگ کامیابی سے درج ہو گئی ہے! Booking Reference: " + ratingCode + " — اسے محفوظ رکھیں۔");
                     document.getElementById('book-name').value = ''; document.getElementById('book-phone').value = '';
                 } catch (err) {
@@ -1317,6 +1391,93 @@ a{color:var(--lime)}
                 adminDashboard.hidden=true; adminLoginCard.hidden=false; document.getElementById('md-admin-password').value='';
                 adminStatus(adminLoginMessage,'You have signed out.');
             });
+
+            // Driver phone OTP portal. The database RPCs bind the verified Auth phone to an approved profile.
+            const driverPhoneEl = document.getElementById('md-driver-phone');
+            const driverOtpEl = document.getElementById('md-driver-otp');
+            const driverMsg = document.getElementById('md-driver-message');
+            const driverAuthBox = document.getElementById('md-driver-auth-box');
+            const driverWorkspace = document.getElementById('md-driver-workspace');
+            const driverRequests = document.getElementById('md-driver-requests');
+            let driverPoll = null;
+            let driverRealtime = null;
+            let driverBusy = false;
+            let driverGeoWatch = null;
+            const driverMessage = (msg, bad=false) => { if(driverMsg){driverMsg.textContent=msg;driverMsg.style.color=bad?'#b42318':'#16794b';} };
+            const toPakE164 = value => { const digits=String(value||'').replace(/\D/g,''); if(/^03\d{9}$/.test(digits)) return '+92'+digits.slice(1); if(/^923\d{9}$/.test(digits)) return '+'+digits; return ''; };
+            async function driverSessionReady(){
+                if(!db?.auth) return false;
+                const {data:{session}} = await db.auth.getSession();
+                if(!session) return false;
+                const {data,error}=await db.rpc('driver_link_account');
+                if(error) throw error;
+                if(data!==true) { await db.auth.signOut(); throw new Error('یہ نمبر کسی منظور شدہ ڈرائیور کی رجسٹریشن سے مطابقت نہیں رکھتا۔'); }
+                driverAuthBox.hidden=true; driverWorkspace.hidden=false;
+                document.getElementById('md-driver-login-status').textContent='آپ کا ڈرائیور اکاؤنٹ تصدیق شدہ ہے۔ آن لائن ہونے کے لیے بٹن دبائیں۔';
+                await loadDriverRequests();
+                if(driverPoll) clearInterval(driverPoll);
+                driverPoll=setInterval(loadDriverRequests,8000);
+                if(driverRealtime) await db.removeChannel(driverRealtime);
+                driverRealtime=db.channel('mahfuz-driver-bookings').on('postgres_changes',{event:'INSERT',schema:'public',table:'Bookings'},payload=>{loadDriverRequests();if(!document.hidden&&'Notification' in window&&Notification.permission==='granted')new Notification('MAHFUZ DRIVE',{body:'نئی مسافر بکنگ موصول ہوئی ہے۔'});}).on('postgres_changes',{event:'UPDATE',schema:'public',table:'Bookings'},()=>loadDriverRequests()).subscribe();
+                return true;
+            }
+            document.getElementById('md-driver-send-otp')?.addEventListener('click',async function(){
+                if(!db?.auth) return driverMessage('Supabase Auth دستیاب نہیں۔',true);
+                const phone=toPakE164(driverPhoneEl.value);
+                if(!phone) return driverMessage('درست پاکستانی نمبر درج کریں، مثلاً 03001234567۔',true);
+                this.disabled=true; driverMessage('SMS کوڈ بھیجا جا رہا ہے…');
+                try { const {error}=await db.auth.signInWithOtp({phone, options:{shouldCreateUser:false}}); if(error) throw error; driverOtpEl.dataset.phone=phone; document.getElementById('md-driver-otp-step').hidden=false; driverMessage('SMS کوڈ بھیج دیا گیا ہے۔'); }
+                catch(e){driverMessage(e.message||'SMS کوڈ نہیں بھیجا جا سکا۔',true);} finally{this.disabled=false;}
+            });
+            document.getElementById('md-driver-verify-otp')?.addEventListener('click',async function(){
+                const phone=driverOtpEl.dataset.phone, token=driverOtpEl.value.trim();
+                if(!phone||!/^\d{6}$/.test(token)) return driverMessage('SMS سے موصول ہونے والا 6 ہندسوں کا کوڈ درج کریں۔',true);
+                this.disabled=true; driverMessage('تصدیق ہو رہی ہے…');
+                try { const {error}=await db.auth.verifyOtp({phone,token,type:'sms'}); if(error) throw error; await driverSessionReady(); driverMessage('لاگ اِن کامیاب۔'); }
+                catch(e){driverMessage(e.message||'کوڈ کی تصدیق نہیں ہوئی۔',true);} finally{this.disabled=false;}
+            });
+            async function loadDriverRequests(){
+                if(driverBusy||!driverWorkspace||driverWorkspace.hidden||!db) return; driverBusy=true;
+                try {
+                    const {data,error}=await db.rpc('driver_nearby_bookings'); if(error) throw error;
+                    const rows=Array.isArray(data)?data:[]; driverRequests.innerHTML='';
+                    if(!rows.length){driverRequests.textContent='اس وقت آپ کے شہر اور سواری کے مطابق کوئی نئی بکنگ موجود نہیں۔';return;}
+                    rows.forEach(row=>{
+                        const card=document.createElement('div'); card.className='md-request';
+                        const title=document.createElement('strong'); title.textContent=`${row.name||'مسافر'} · ${row.city||''}`; card.appendChild(title);
+                        const details=document.createElement('small'); details.textContent=`پک اپ: ${row.pickup_location||'—'} | منزل: ${row.drop_location||'—'} | سواری: ${row.vehicle_type||'—'}`; card.appendChild(details);
+                        const timer=document.createElement('p'); timer.className='md-request-timer'; timer.textContent='قبول کرنے کے لیے 10 سیکنڈ کی ترجیحی ونڈو'; card.appendChild(timer);
+                        let seconds=10; const countdown=setInterval(()=>{seconds--; if(seconds>0){timer.textContent='قبول کرنے کی ترجیحی ونڈو: '+seconds+' سیکنڈ';}else{clearInterval(countdown);timer.textContent='درخواست اب بھی دستیاب ہے؛ پہلے قبول کرنے والے ڈرائیور کو ملے گی۔';}},1000);
+                        const accept=document.createElement('button'); accept.type='button'; accept.className='btn-green'; accept.textContent='بکنگ قبول کریں';
+                        accept.addEventListener('click',async()=>{accept.disabled=true;accept.textContent='تصدیق…';try{const {data,error}=await db.rpc('driver_claim_booking',{p_booking_id:row.id});if(error)throw error;if(data===true){card.remove();driverMessage('بکنگ آپ کے نام مختص ہو گئی ہے۔ مسافر سے رابطے کے لیے ایپ میں دکھائی گئی بکنگ تفصیل استعمال کریں۔');await loadDriverRequests();}else{accept.textContent='یہ بکنگ کسی دوسرے ڈرائیور نے لے لی ہے';}}catch(e){accept.disabled=false;accept.textContent='دوبارہ کوشش کریں';driverMessage(e.message||'بکنگ قبول نہیں ہوئی۔',true);}});
+                        card.appendChild(accept); driverRequests.appendChild(card);
+                    });
+                } catch(e){driverRequests.textContent='بکنگز لوڈ نہیں ہو سکیں: '+(e.message||'ڈیٹا بیس مسئلہ');}
+                finally{driverBusy=false;}
+            }
+            async function setDriverOnline(online){
+                try {
+                    if(online && 'Notification' in window && Notification.permission==='default') Notification.requestPermission().catch(()=>{});
+                    if(driverGeoWatch!==null && navigator.geolocation){navigator.geolocation.clearWatch(driverGeoWatch);driverGeoWatch=null;}
+                    let firstPosition=null;
+                    if(online){
+                        if(!navigator.geolocation) throw new Error('اس ڈیوائس میں GPS دستیاب نہیں۔');
+                        firstPosition=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(pos=>resolve(pos),err=>reject(new Error('آن لائن ہونے کے لیے GPS اجازت دیں: '+err.message)),{enableHighAccuracy:true,timeout:15000,maximumAge:10000}));
+                    }
+                    const {data,error}=await db.rpc('driver_set_online',{p_online:online}); if(error) throw error;
+                    if(data!==true) throw new Error('صرف منظور شدہ ڈرائیور آن لائن ہو سکتا ہے۔');
+                    if(online){
+                        const {error:locError}=await db.rpc('driver_update_location',{p_latitude:firstPosition.coords.latitude,p_longitude:firstPosition.coords.longitude}); if(locError) throw locError;
+                        driverGeoWatch=navigator.geolocation.watchPosition(async pos=>{try{const {error:e}=await db.rpc('driver_update_location',{p_latitude:pos.coords.latitude,p_longitude:pos.coords.longitude});if(e)throw e;}catch(e){console.warn('Driver location update:',e);}},e=>driverMessage('GPS اپ ڈیٹ نہیں ہو رہا: '+e.message,true),{enableHighAccuracy:true,maximumAge:15000,timeout:15000});
+                    }
+                    driverMessage(online?'آپ آن لائن ہیں۔ GPS کے ذریعے قریبی بکنگز چیک ہو رہی ہیں۔':'آپ آف لائن ہو گئے ہیں۔'); await loadDriverRequests();
+                } catch(e){driverMessage(e.message||'اسٹیٹس تبدیل نہیں ہو سکا۔',true);}
+            }
+            document.getElementById('md-driver-online')?.addEventListener('click',()=>setDriverOnline(true));
+            document.getElementById('md-driver-offline')?.addEventListener('click',()=>setDriverOnline(false));
+            document.getElementById('md-driver-logout')?.addEventListener('click',async()=>{try{await db.rpc('driver_set_online',{p_online:false});await db.auth.signOut();}catch(e){console.warn(e);}if(driverPoll)clearInterval(driverPoll);if(driverGeoWatch!==null&&navigator.geolocation)navigator.geolocation.clearWatch(driverGeoWatch);driverGeoWatch=null;if(driverRealtime)await db.removeChannel(driverRealtime);driverWorkspace.hidden=true;driverAuthBox.hidden=false;driverMessage('آپ لاگ آؤٹ ہو گئے ہیں۔');});
+            if(db?.auth){driverSessionReady().catch(e=>console.info('Driver session not active:',e.message));}
+            document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadDriverRequests();}});
         });
     </script>
 
