@@ -1604,5 +1604,95 @@ a{color:var(--lime)}
 })();
 </script>
 
+    <script>
+(function () {
+  // 1. Admin-only document visibility helper
+  function applyAdminDocPrivacy(isAdmin) {
+    document.querySelectorAll('[data-admin-docs], .driver-docs, .doc-preview').forEach((el) => {
+      el.style.display = isAdmin ? '' : 'none';
+    });
+  }
+
+  // Default: hide sensitive driver docs until admin session is confirmed
+  applyAdminDocPrivacy(false);
+
+  // Watch admin panel visibility if present
+  const observer = new MutationObserver(() => {
+    const adminPanel = document.querySelector('#admin-panel, #adminDashboard, .admin-dashboard');
+    const isVisible = adminPanel && window.getComputedStyle(adminPanel).display !== 'none';
+    applyAdminDocPrivacy(Boolean(isVisible));
+  });
+  observer.observe(document.body, { childList: true, subtree: true, attributes: true });
+
+  // 2. Live location tracking helper (for safety & dispatch)
+  window.MahfuzLiveLocation = {
+    watchId: null,
+    latestCoords: null,
+    start(onUpdate) {
+      if (!navigator.geolocation) return;
+      if (this.watchId !== null) navigator.geolocation.clearWatch(this.watchId);
+      this.watchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          this.latestCoords = {
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            updatedAt: new Date().toISOString()
+          };
+          if (typeof onUpdate === 'function') onUpdate(this.latestCoords);
+        },
+        (err) => console.warn('Location error:', err.message),
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
+      );
+    },
+    stop() {
+      if (this.watchId !== null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(this.watchId);
+        this.watchId = null;
+      }
+    }
+  };
+
+  // 3. 10-second dispatch searching circle/timer UI
+  window.startTenSecondDispatch = function (options = {}) {
+    const secondsTotal = options.seconds || 10;
+    const onComplete = options.onComplete || (() => {});
+
+    let modal = document.getElementById('md-dispatch-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'md-dispatch-modal';
+      modal.style.cssText =
+        'position:fixed;inset:0;background:rgba(0,0,0,0.75);display:flex;align-items:center;justify-content:center;z-index:99999;color:#fff;font-family:sans-serif;text-align:center;padding:20px;';
+      modal.innerHTML = `
+        <div style="background:#111722;border:1px solid #d4af37;border-radius:16px;padding:24px;max-width:320px;width:100%;">
+          <div id="md-spin-ring" style="width:68px;height:68px;margin:0 auto 14px;border-radius:50%;border:5px solid rgba(255,255,255,0.15);border-top-color:#d4af37;animation:mdSpin 1s linear infinite;"></div>
+          <div style="font-size:16px;font-weight:700;margin-bottom:6px;">قریبی ڈرائیور تلاش کیا جا رہا ہے</div>
+          <div id="md-dispatch-timer" style="font-size:22px;font-weight:800;color:#d4af37;">${secondsTotal}s</div>
+        </div>
+        <style>@keyframes mdSpin{to{transform:rotate(360deg)}}</style>
+      `;
+      document.body.appendChild(modal);
+    }
+
+    let left = secondsTotal;
+    const timerEl = document.getElementById('md-dispatch-timer');
+    if (timerEl) timerEl.textContent = left + 's';
+    modal.style.display = 'flex';
+
+    window.MahfuzLiveLocation.start();
+
+    const interval = setInterval(() => {
+      left -= 1;
+      if (timerEl) timerEl.textContent = Math.max(left, 0) + 's';
+      if (left <= 0) {
+        clearInterval(interval);
+        modal.style.display = 'none';
+        onComplete(window.MahfuzLiveLocation.latestCoords);
+      }
+    }, 1000);
+  };
+})();
+    </script>
+    
 </body>
 </html>
