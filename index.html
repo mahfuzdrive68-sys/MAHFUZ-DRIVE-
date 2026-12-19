@@ -333,6 +333,14 @@ label{letter-spacing:.12px!important;}
 [hidden]{display:none!important;}
 @media(max-width:440px){.md-admin-stats{gap:6px}.md-admin-stat b{font-size:20px}.md-admin-actions{width:100%}.md-admin-actions button{flex:1}.md-admin-record-head{display:block}.md-admin-status{display:inline-block;margin-top:7px}}
 
+
+/* Wallet layout */
+.md-wallet-balance{font-size:30px;font-weight:800;letter-spacing:.2px;color:var(--md-green,#176b4b);margin:10px 0 14px;direction:ltr;text-align:center}
+.md-wallet-note{font-size:12px;line-height:1.65;color:#667085;margin-top:8px}
+.md-wallet-transactions{font-size:12px;line-height:1.7;color:#344054}
+.md-wallet-tx{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #edf0f3}
+.md-wallet-tx:last-child{border-bottom:0}
+.md-wallet-tx strong{direction:ltr;white-space:nowrap}
 </style>
 
 <style id="mahfuz-reference-redesign">
@@ -661,29 +669,6 @@ a{color:var(--lime)}
                     </div>
                     <div class="card-title" style="margin-top:18px">قریب کی بکنگز</div>
                     <div id="md-driver-requests" class="md-driver-status">آن لائن ہونے کے بعد دستیاب بکنگز یہاں نظر آئیں گی۔</div>
-                    <div class="card" id="md-driver-finance-card" style="margin-top:16px">
-                        <div class="card-title">Driver Wallet & Earnings</div>
-                        <div id="md-driver-wallet-status" class="md-driver-status" aria-live="polite">Loading wallet…</div>
-                        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0">
-                            <div class="md-admin-stat"><b id="md-driver-earned">PKR 0</b><span>Total earnings</span></div>
-                            <div class="md-admin-stat"><b id="md-driver-balance">PKR 0</b><span>Available balance</span></div>
-                        </div>
-                        <label for="md-driver-withdraw-amount">Withdrawal amount (PKR)</label>
-                        <input id="md-driver-withdraw-amount" type="number" min="1" step="1" inputmode="numeric" placeholder="Enter amount">
-                        <label for="md-driver-withdraw-method">Payment method</label>
-                        <select id="md-driver-withdraw-method"><option value="bank">Bank transfer</option><option value="easypaisa">Easypaisa</option><option value="jazzcash">JazzCash</option></select>
-                        <label for="md-driver-withdraw-reference">Account / wallet number or IBAN</label>
-                        <input id="md-driver-withdraw-reference" type="text" maxlength="80" placeholder="Enter your payment details">
-                        <button type="button" class="btn-green" id="md-driver-withdraw-submit">Request withdrawal</button>
-                        <div id="md-driver-withdraw-message" class="md-driver-status" role="status" aria-live="polite"></div>
-                    </div>
-                    <div class="card" id="md-driver-sos-card" style="margin-top:12px">
-                        <div class="card-title">Emergency SOS</div>
-                        <p class="md-driver-status">Send your current GPS location to the MAHFUZ DRIVE operations team.</p>
-                        <input id="md-driver-sos-message" type="text" maxlength="240" placeholder="Optional emergency message">
-                        <button type="button" class="btn-green" id="md-driver-sos-send" style="background:#b42318;color:#fff">Send SOS alert</button>
-                        <div id="md-driver-sos-status" class="md-driver-status" role="status" aria-live="polite"></div>
-                    </div>
                 </div>
                 <div id="md-driver-message" class="md-driver-status" role="status" aria-live="polite"></div>
             </div>
@@ -805,10 +790,83 @@ a{color:var(--lime)}
         </div>
     </div>
 
+
+    <!-- WALLET PAGE: UI only; secure Edge Functions are added in the matching backend stage -->
+    <section id="page-wallet" class="page">
+      <div class="header">
+        <h1>MAHFUZ DRIVE WALLET</h1>
+        <p>محفوظ ادائیگی، بیلنس اور ڈرائیور رقم نکلوانا</p>
+      </div>
+      <div class="container">
+        <div class="card" style="margin-top:15px;">
+          <div class="card-title">🔐 اکاؤنٹ کی تصدیق</div>
+          <p class="md-wallet-note">والٹ استعمال کرنے کے لیے اپنے موبائل نمبر کی OTP سے تصدیق کریں۔</p>
+          <label for="md-wallet-phone">موبائل نمبر</label>
+          <input id="md-wallet-phone" type="tel" inputmode="tel" maxlength="13" placeholder="03001234567" dir="ltr">
+          <button class="btn-green" id="md-wallet-send-otp" type="button">OTP بھیجیں</button>
+          <div id="md-wallet-otp-area" hidden style="margin-top:12px;">
+            <label for="md-wallet-otp">OTP کوڈ</label>
+            <input id="md-wallet-otp" type="text" inputmode="numeric" maxlength="8" placeholder="OTP درج کریں" dir="ltr">
+            <button class="btn-green" id="md-wallet-verify-otp" type="button">تصدیق کریں</button>
+          </div>
+          <p id="md-wallet-auth-message" class="md-wallet-note" role="status" aria-live="polite"></p>
+        </div>
+
+        <div id="md-wallet-workspace" hidden>
+          <div class="card">
+            <div class="card-title">💳 آپ کا والٹ</div>
+            <div class="md-wallet-balance" id="md-wallet-balance">PKR —</div>
+            <p id="md-wallet-status" class="md-wallet-note">بیلنس حاصل کرنے کے لیے Refresh دبائیں۔</p>
+            <button class="btn-green" id="md-wallet-refresh" type="button">بیلنس ریفریش کریں</button>
+          </div>
+
+          <div class="card">
+            <div class="card-title">➕ والٹ میں رقم شامل کریں</div>
+            <label for="md-wallet-topup-amount">رقم (PKR)</label>
+            <input id="md-wallet-topup-amount" type="number" min="100" max="500000" step="1" placeholder="مثلاً 1000">
+            <label for="md-wallet-topup-method">ادائیگی کا طریقہ</label>
+            <select id="md-wallet-topup-method">
+              <option value="card">Debit / Credit Card</option>
+              <option value="bank_transfer">Bank Transfer</option>
+              <option value="jazzcash">JazzCash</option>
+              <option value="easypaisa">Easypaisa</option>
+            </select>
+            <button class="btn-green" id="md-wallet-topup" type="button">محفوظ ادائیگی جاری رکھیں</button>
+            <p class="md-wallet-note">ادائیگی صرف منظور شدہ Payment Gateway کے محفوظ Checkout پر ہوگی۔ کارڈ کی تفصیلات اس ایپ میں محفوظ نہیں ہوں گی۔</p>
+          </div>
+
+          <div class="card">
+            <div class="card-title">🏦 ڈرائیور: اپنی رقم اپنے اکاؤنٹ میں بھیجیں</div>
+            <label for="md-wallet-payout-amount">رقم (PKR)</label>
+            <input id="md-wallet-payout-amount" type="number" min="100" max="500000" step="1" placeholder="مثلاً 2000">
+            <label for="md-wallet-payout-method">رقم وصول کرنے کا طریقہ</label>
+            <select id="md-wallet-payout-method">
+              <option value="bank_transfer">Bank Account</option>
+              <option value="jazzcash">JazzCash Account</option>
+              <option value="easypaisa">Easypaisa Account</option>
+            </select>
+            <label for="md-wallet-account-title">اکاؤنٹ ہولڈر کا نام</label>
+            <input id="md-wallet-account-title" type="text" maxlength="100" placeholder="اکاؤنٹ پر درج نام">
+            <label for="md-wallet-account-number">اکاؤنٹ / IBAN / موبائل نمبر</label>
+            <input id="md-wallet-account-number" type="text" maxlength="34" placeholder="اپنے اکاؤنٹ کی تفصیل درج کریں" dir="ltr">
+            <button class="btn-green" id="md-wallet-payout" type="button">رقم نکلوانے کی درخواست</button>
+            <p class="md-wallet-note">رقم کی منتقلی صرف تصدیق شدہ درخواست اور دستیاب Payout Provider کے ذریعے ہوگی۔</p>
+          </div>
+
+          <div class="card">
+            <div class="card-title">📜 ٹرانزیکشن ہسٹری</div>
+            <div id="md-wallet-transactions" class="md-wallet-transactions">ابھی ٹرانزیکشن لوڈ نہیں ہوئیں۔</div>
+          </div>
+          <button class="btn-green" id="md-wallet-signout" type="button" style="margin-bottom:20px;background:#344054;">والٹ سے لاگ آؤٹ</button>
+        </div>
+      </div>
+    </section>
+
     <!-- BOTTOM NAVIGATION -->
     <div class="bottom-nav">
         <div class="nav-item active" data-page="page-home"><span class="nav-icon">🏠</span>بکنگ</div>
         <div class="nav-item" data-page="page-driver"><span class="nav-icon">🚗</span>ڈرائیور</div>
+        <div class="nav-item" data-page="page-wallet"><span class="nav-icon">💳</span>والٹ</div>
         <div class="nav-item" data-page="page-settings"><span class="nav-icon">⚙️</span>سیٹنگز</div>
         <div class="nav-item" data-page="page-ratings"><span class="nav-icon">⭐</span>ریٹنگ</div>
         <div class="nav-item" data-page="page-complaints"><span class="nav-icon">⚠️</span>شکایات</div>
@@ -1427,19 +1485,6 @@ a{color:var(--lime)}
             let driverBusy = false;
             let driverGeoWatch = null;
             const driverMessage = (msg, bad=false) => { if(driverMsg){driverMsg.textContent=msg;driverMsg.style.color=bad?'#b42318':'#16794b';} };
-            const setDriverFeatureMessage = (id,msg,bad=false) => { const el=document.getElementById(id); if(el){el.textContent=msg;el.style.color=bad?'#f16b5f':'#9ddc19';} };
-            const formatPKR = value => 'PKR ' + Number(value||0).toLocaleString('en-PK',{maximumFractionDigits:2});
-            async function loadDriverWallet(){
-                if(!db||!driverWorkspace||driverWorkspace.hidden) return;
-                const el=document.getElementById('md-driver-wallet-status'); if(el) el.textContent='Loading wallet…';
-                try {
-                    const {data,error}=await db.rpc('mahfuz_driver_wallet_summary'); if(error) throw error;
-                    const info=data||{};
-                    document.getElementById('md-driver-earned').textContent=formatPKR(info.total_earnings);
-                    document.getElementById('md-driver-balance').textContent=formatPKR(info.available_balance);
-                    if(el) el.textContent='Wallet updated · '+(info.currency||'PKR');
-                } catch(e) { if(el) el.textContent='Wallet service is not connected yet: '+(e.message||'Please try again.'); }
-            }
             const toPakE164 = value => { const digits=String(value||'').replace(/\D/g,''); if(/^03\d{9}$/.test(digits)) return '+92'+digits.slice(1); if(/^923\d{9}$/.test(digits)) return '+'+digits; return ''; };
             async function driverSessionReady(){
                 if(!db?.auth) return false;
@@ -1451,7 +1496,6 @@ a{color:var(--lime)}
                 driverAuthBox.hidden=true; driverWorkspace.hidden=false;
                 document.getElementById('md-driver-login-status').textContent='آپ کا ڈرائیور اکاؤنٹ تصدیق شدہ ہے۔ آن لائن ہونے کے لیے بٹن دبائیں۔';
                 await loadDriverRequests();
-                await loadDriverWallet();
                 if(driverPoll) clearInterval(driverPoll);
                 driverPoll=setInterval(loadDriverRequests,8000);
                 if(driverRealtime) await db.removeChannel(driverRealtime);
@@ -1486,7 +1530,7 @@ a{color:var(--lime)}
                         const timer=document.createElement('p'); timer.className='md-request-timer'; timer.textContent='قبول کرنے کے لیے 10 سیکنڈ کی ترجیحی ونڈو'; card.appendChild(timer);
                         let seconds=10; const countdown=setInterval(()=>{seconds--; if(seconds>0){timer.textContent='قبول کرنے کی ترجیحی ونڈو: '+seconds+' سیکنڈ';}else{clearInterval(countdown);timer.textContent='درخواست اب بھی دستیاب ہے؛ پہلے قبول کرنے والے ڈرائیور کو ملے گی۔';}},1000);
                         const accept=document.createElement('button'); accept.type='button'; accept.className='btn-green'; accept.textContent='بکنگ قبول کریں';
-                        accept.addEventListener('click',async()=>{accept.disabled=true;accept.textContent='تصدیق…';try{const {data,error}=await db.rpc('driver_claim_booking',{p_booking_id:row.id});if(error)throw error;if(data===true){try{await db.rpc('mahfuz_mark_claimed_booking',{p_booking_id:String(row.id)});}catch(linkError){console.warn('Dispatch audit link:',linkError);}card.remove();driverMessage('بکنگ آپ کے نام مختص ہو گئی ہے۔ مسافر سے رابطے کے لیے ایپ میں دکھائی گئی بکنگ تفصیل استعمال کریں۔');await loadDriverRequests();}else{accept.textContent='یہ بکنگ کسی دوسرے ڈرائیور نے لے لی ہے';}}catch(e){accept.disabled=false;accept.textContent='دوبارہ کوشش کریں';driverMessage(e.message||'بکنگ قبول نہیں ہوئی۔',true);}});
+                        accept.addEventListener('click',async()=>{accept.disabled=true;accept.textContent='تصدیق…';try{const {data,error}=await db.rpc('driver_claim_booking',{p_booking_id:row.id});if(error)throw error;if(data===true){card.remove();driverMessage('بکنگ آپ کے نام مختص ہو گئی ہے۔ مسافر سے رابطے کے لیے ایپ میں دکھائی گئی بکنگ تفصیل استعمال کریں۔');await loadDriverRequests();}else{accept.textContent='یہ بکنگ کسی دوسرے ڈرائیور نے لے لی ہے';}}catch(e){accept.disabled=false;accept.textContent='دوبارہ کوشش کریں';driverMessage(e.message||'بکنگ قبول نہیں ہوئی۔',true);}});
                         card.appendChild(accept); driverRequests.appendChild(card);
                     });
                 } catch(e){driverRequests.textContent='بکنگز لوڈ نہیں ہو سکیں: '+(e.message||'ڈیٹا بیس مسئلہ');}
@@ -1505,38 +1549,133 @@ a{color:var(--lime)}
                     if(data!==true) throw new Error('صرف منظور شدہ ڈرائیور آن لائن ہو سکتا ہے۔');
                     if(online){
                         const {error:locError}=await db.rpc('driver_update_location',{p_latitude:firstPosition.coords.latitude,p_longitude:firstPosition.coords.longitude}); if(locError) throw locError;
-                        const {error:trackFirstError}=await db.rpc('mahfuz_record_driver_location',{p_latitude:firstPosition.coords.latitude,p_longitude:firstPosition.coords.longitude,p_accuracy:firstPosition.coords.accuracy||null,p_heading:firstPosition.coords.heading||null,p_speed:firstPosition.coords.speed||null}); if(trackFirstError) throw trackFirstError;
-                        driverGeoWatch=navigator.geolocation.watchPosition(async pos=>{try{const {error:e}=await db.rpc('driver_update_location',{p_latitude:pos.coords.latitude,p_longitude:pos.coords.longitude});if(e)throw e;const {error:trackError}=await db.rpc('mahfuz_record_driver_location',{p_latitude:pos.coords.latitude,p_longitude:pos.coords.longitude,p_accuracy:pos.coords.accuracy||null,p_heading:pos.coords.heading||null,p_speed:pos.coords.speed||null});if(trackError)throw trackError;}catch(e){console.warn('Driver location update:',e);}},e=>driverMessage('GPS اپ ڈیٹ نہیں ہو رہا: '+e.message,true),{enableHighAccuracy:true,maximumAge:15000,timeout:15000});
+                        driverGeoWatch=navigator.geolocation.watchPosition(async pos=>{try{const {error:e}=await db.rpc('driver_update_location',{p_latitude:pos.coords.latitude,p_longitude:pos.coords.longitude});if(e)throw e;}catch(e){console.warn('Driver location update:',e);}},e=>driverMessage('GPS اپ ڈیٹ نہیں ہو رہا: '+e.message,true),{enableHighAccuracy:true,maximumAge:15000,timeout:15000});
                     }
                     driverMessage(online?'آپ آن لائن ہیں۔ GPS کے ذریعے قریبی بکنگز چیک ہو رہی ہیں۔':'آپ آف لائن ہو گئے ہیں۔'); await loadDriverRequests();
                 } catch(e){driverMessage(e.message||'اسٹیٹس تبدیل نہیں ہو سکا۔',true);}
             }
-            document.getElementById('md-driver-withdraw-submit')?.addEventListener('click',async()=>{
-                const amount=Number(document.getElementById('md-driver-withdraw-amount').value);
-                const method=document.getElementById('md-driver-withdraw-method').value;
-                const reference=document.getElementById('md-driver-withdraw-reference').value.trim();
-                const btn=document.getElementById('md-driver-withdraw-submit');
-                if(!Number.isFinite(amount)||amount<=0) return setDriverFeatureMessage('md-driver-withdraw-message','Enter a valid withdrawal amount.',true);
-                if(reference.length<6) return setDriverFeatureMessage('md-driver-withdraw-message','Enter valid bank or wallet account details.',true);
-                btn.disabled=true; setDriverFeatureMessage('md-driver-withdraw-message','Submitting secure withdrawal request…');
-                try { const {data,error}=await db.rpc('mahfuz_driver_request_withdrawal',{p_amount:amount,p_payment_method:method,p_payment_reference:reference}); if(error) throw error; if(data!==true) throw new Error('Withdrawal request could not be submitted.'); document.getElementById('md-driver-withdraw-amount').value=''; setDriverFeatureMessage('md-driver-withdraw-message','Withdrawal request submitted for admin review.'); await loadDriverWallet(); }
-                catch(e){setDriverFeatureMessage('md-driver-withdraw-message',e.message||'Request failed.',true);} finally{btn.disabled=false;}
-            });
-            document.getElementById('md-driver-sos-send')?.addEventListener('click',async()=>{
-                const btn=document.getElementById('md-driver-sos-send'); btn.disabled=true; setDriverFeatureMessage('md-driver-sos-status','Getting your GPS location…');
-                try {
-                    if(!navigator.geolocation) throw new Error('GPS is not available on this device.');
-                    const pos=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:15000,maximumAge:5000}));
-                    const {data,error}=await db.rpc('mahfuz_driver_create_sos',{p_latitude:pos.coords.latitude,p_longitude:pos.coords.longitude,p_message:document.getElementById('md-driver-sos-message').value.trim()||null});
-                    if(error) throw error; if(!data) throw new Error('SOS alert was not confirmed by the server.');
-                    setDriverFeatureMessage('md-driver-sos-status','SOS alert sent to operations.');
-                } catch(e){setDriverFeatureMessage('md-driver-sos-status',e.message||'SOS could not be sent.',true);} finally{btn.disabled=false;}
-            });
             document.getElementById('md-driver-online')?.addEventListener('click',()=>setDriverOnline(true));
             document.getElementById('md-driver-offline')?.addEventListener('click',()=>setDriverOnline(false));
             document.getElementById('md-driver-logout')?.addEventListener('click',async()=>{try{await db.rpc('driver_set_online',{p_online:false});await db.auth.signOut();}catch(e){console.warn(e);}if(driverPoll)clearInterval(driverPoll);if(driverGeoWatch!==null&&navigator.geolocation)navigator.geolocation.clearWatch(driverGeoWatch);driverGeoWatch=null;if(driverRealtime)await db.removeChannel(driverRealtime);driverWorkspace.hidden=true;driverAuthBox.hidden=false;driverMessage('آپ لاگ آؤٹ ہو گئے ہیں۔');});
             if(db?.auth){driverSessionReady().catch(e=>console.info('Driver session not active:',e.message));}
             document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadDriverRequests();}});
+
+            // Wallet frontend. Money and payout actions are server-side only.
+            const walletAuthMsg = document.getElementById('md-wallet-auth-message');
+            const walletWorkspace = document.getElementById('md-wallet-workspace');
+            const walletStatus = (message, bad=false) => {
+                if (!walletAuthMsg) return;
+                walletAuthMsg.textContent = message;
+                walletAuthMsg.style.color = bad ? '#b42318' : '#16794b';
+            };
+            const walletPhone = document.getElementById('md-wallet-phone');
+            const walletOtp = document.getElementById('md-wallet-otp');
+            const walletPhoneE164 = value => {
+                const digits = String(value || '').replace(/\D/g,'');
+                if (/^03\d{9}$/.test(digits)) return '+92' + digits.slice(1);
+                if (/^923\d{9}$/.test(digits)) return '+' + digits;
+                if (/^\+923\d{9}$/.test(String(value || '').trim())) return String(value).trim();
+                return '';
+            };
+            async function walletRefresh() {
+                if (!db?.auth) throw new Error('Supabase Auth دستیاب نہیں۔');
+                const {data:{session}} = await db.auth.getSession();
+                if (!session) throw new Error('پہلے OTP سے لاگ اِن کریں۔');
+                const {data,error} = await db.functions.invoke('wallet-summary', {body:{}});
+                if (error) throw error;
+                const payload = data?.data || data || {};
+                const balance = Number(payload.balance ?? payload.available_balance ?? 0);
+                document.getElementById('md-wallet-balance').textContent =
+                    'PKR ' + balance.toLocaleString('en-PK',{minimumFractionDigits:2,maximumFractionDigits:2});
+                const txs = Array.isArray(payload.transactions) ? payload.transactions : [];
+                const host = document.getElementById('md-wallet-transactions');
+                host.replaceChildren();
+                if (!txs.length) host.textContent = 'ابھی کوئی ٹرانزیکشن موجود نہیں۔';
+                txs.slice(0,50).forEach(tx => {
+                    const row=document.createElement('div'); row.className='md-wallet-tx';
+                    const detail=document.createElement('span');
+                    detail.textContent=String(tx.description || tx.type || 'Transaction')+' · '+String(tx.status || 'pending');
+                    const amount=document.createElement('strong');
+                    amount.textContent=(Number(tx.amount)>=0?'+':'')+' PKR '+Number(tx.amount||0).toLocaleString('en-PK');
+                    row.append(detail,amount); host.append(row);
+                });
+                document.getElementById('md-wallet-status').textContent='والٹ کی معلومات سرور سے اپ ڈیٹ ہو گئی ہیں۔';
+            }
+            document.getElementById('md-wallet-send-otp')?.addEventListener('click', async function(){
+                const phone=walletPhoneE164(walletPhone?.value);
+                if(!phone) return walletStatus('درست پاکستانی موبائل نمبر درج کریں، مثال: 03001234567۔',true);
+                if(!db?.auth) return walletStatus('Supabase Auth دستیاب نہیں۔',true);
+                const btn=this; btn.disabled=true;
+                try {
+                    const {error}=await db.auth.signInWithOtp({phone,options:{channel:'sms'}});
+                    if(error) throw error;
+                    document.getElementById('md-wallet-otp-area').hidden=false;
+                    walletStatus('OTP بھیج دیا گیا ہے۔ اپنا کوڈ درج کریں۔');
+                } catch(e){walletStatus(e.message || 'OTP نہیں بھیجا جا سکا۔',true);}
+                finally{btn.disabled=false;}
+            });
+            document.getElementById('md-wallet-verify-otp')?.addEventListener('click', async function(){
+                const phone=walletPhoneE164(walletPhone?.value), token=String(walletOtp?.value||'').trim();
+                if(!phone || !token) return walletStatus('موبائل نمبر اور OTP درج کریں۔',true);
+                const btn=this; btn.disabled=true;
+                try {
+                    const {error}=await db.auth.verifyOtp({phone,token,type:'sms'});
+                    if(error) throw error;
+                    walletWorkspace.hidden=false;
+                    document.getElementById('md-wallet-otp-area').hidden=true;
+                    walletStatus('اکاؤنٹ کی تصدیق مکمل ہو گئی۔');
+                    await walletRefresh();
+                } catch(e){walletStatus(e.message || 'OTP کی تصدیق نہیں ہو سکی۔',true);}
+                finally{btn.disabled=false;}
+            });
+            document.getElementById('md-wallet-refresh')?.addEventListener('click', async function(){
+                const btn=this; btn.disabled=true;
+                try{await walletRefresh();}
+                catch(e){document.getElementById('md-wallet-status').textContent=e.message || 'Wallet backend ابھی دستیاب نہیں۔';}
+                finally{btn.disabled=false;}
+            });
+            document.getElementById('md-wallet-topup')?.addEventListener('click', async function(){
+                const amount=Number(document.getElementById('md-wallet-topup-amount').value);
+                const method=document.getElementById('md-wallet-topup-method').value;
+                if(!Number.isFinite(amount)||amount<100||amount>500000) return walletStatus('رقم 100 سے 500,000 PKR کے درمیان درج کریں۔',true);
+                const btn=this; btn.disabled=true; btn.textContent='محفوظ Checkout تیار ہو رہا ہے…';
+                try {
+                    const {data,error}=await db.functions.invoke('wallet-create-topup',{body:{amount,method}});
+                    if(error) throw error;
+                    const url=data?.checkout_url || data?.url;
+                    if(!url || !/^https:\/\//i.test(url)) throw new Error('Gateway نے محفوظ Checkout URL نہیں دیا۔');
+                    window.location.assign(url);
+                } catch(e){walletStatus(e.message || 'ادائیگی شروع نہیں ہو سکی۔ Gateway Backend ترتیب درکار ہے۔',true);}
+                finally{btn.disabled=false;btn.textContent='محفوظ ادائیگی جاری رکھیں';}
+            });
+            document.getElementById('md-wallet-payout')?.addEventListener('click', async function(){
+                const amount=Number(document.getElementById('md-wallet-payout-amount').value);
+                const method=document.getElementById('md-wallet-payout-method').value;
+                const account_name=document.getElementById('md-wallet-account-title').value.trim();
+                const account_number=document.getElementById('md-wallet-account-number').value.trim();
+                if(!Number.isFinite(amount)||amount<100||amount>500000) return walletStatus('رقم 100 سے 500,000 PKR کے درمیان درج کریں۔',true);
+                if(!account_name || !account_number) return walletStatus('اکاؤنٹ ہولڈر کا نام اور اکاؤنٹ تفصیل درج کریں۔',true);
+                const btn=this; btn.disabled=true; btn.textContent='درخواست جمع ہو رہی ہے…';
+                try {
+                    const {data,error}=await db.functions.invoke('wallet-request-payout',{body:{amount,method,account_name,account_number}});
+                    if(error) throw error;
+                    walletStatus(data?.message || 'رقم نکلوانے کی درخواست جمع ہو گئی ہے۔ منظوری کے بعد ادائیگی ہوگی۔');
+                    await walletRefresh();
+                } catch(e){walletStatus(e.message || 'Payout Backend ابھی ترتیب دینا باقی ہے۔',true);}
+                finally{btn.disabled=false;btn.textContent='رقم نکلوانے کی درخواست';}
+            });
+            document.getElementById('md-wallet-signout')?.addEventListener('click', async ()=>{
+                try{await db?.auth?.signOut();}catch(e){console.error(e);}
+                walletWorkspace.hidden=true; walletOtp.value=''; walletStatus('آپ والٹ سے لاگ آؤٹ ہو گئے ہیں۔');
+            });
+            if(db?.auth){
+                db.auth.getSession().then(async ({data})=>{
+                    if(data?.session){
+                        walletWorkspace.hidden=false;
+                        try{await walletRefresh();}catch(e){document.getElementById('md-wallet-status').textContent=e.message || 'Wallet backend ابھی دستیاب نہیں۔';}
+                    }
+                }).catch(e=>console.info('Wallet session check:',e.message));
+            }
         });
     </script>
 
@@ -1663,95 +1802,5 @@ a{color:var(--lime)}
 })();
 </script>
 
-    <script>
-(function () {
-  // 1. Admin-only document visibility helper
-  function applyAdminDocPrivacy(isAdmin) {
-    document.querySelectorAll('[data-admin-docs], .driver-docs, .doc-preview').forEach((el) => {
-      el.style.display = isAdmin ? '' : 'none';
-    });
-  }
-
-  // Default: hide sensitive driver docs until admin session is confirmed
-  applyAdminDocPrivacy(false);
-
-  // Watch admin panel visibility if present
-  const observer = new MutationObserver(() => {
-    const adminPanel = document.querySelector('#admin-panel, #adminDashboard, .admin-dashboard');
-    const isVisible = adminPanel && window.getComputedStyle(adminPanel).display !== 'none';
-    applyAdminDocPrivacy(Boolean(isVisible));
-  });
-  observer.observe(document.body, { childList: true, subtree: true, attributes: true });
-
-  // 2. Live location tracking helper (for safety & dispatch)
-  window.MahfuzLiveLocation = {
-    watchId: null,
-    latestCoords: null,
-    start(onUpdate) {
-      if (!navigator.geolocation) return;
-      if (this.watchId !== null) navigator.geolocation.clearWatch(this.watchId);
-      this.watchId = navigator.geolocation.watchPosition(
-        (pos) => {
-          this.latestCoords = {
-            lat: pos.coords.latitude,
-            lng: pos.coords.longitude,
-            updatedAt: new Date().toISOString()
-          };
-          if (typeof onUpdate === 'function') onUpdate(this.latestCoords);
-        },
-        (err) => console.warn('Location error:', err.message),
-        { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
-      );
-    },
-    stop() {
-      if (this.watchId !== null && navigator.geolocation) {
-        navigator.geolocation.clearWatch(this.watchId);
-        this.watchId = null;
-      }
-    }
-  };
-
-  // 3. 10-second dispatch searching circle/timer UI
-  window.startTenSecondDispatch = function (options = {}) {
-    const secondsTotal = options.seconds || 10;
-    const onComplete = options.onComplete || (() => {});
-
-    let modal = document.getElementById('md-dispatch-modal');
-    if (!modal) {
-      modal = document.createElement('div');
-      modal.id = 'md-dispatch-modal';
-      modal.style.cssText =
-        'position:fixed;inset:0;background:rgba(0,0,0,0.75);display:flex;align-items:center;justify-content:center;z-index:99999;color:#fff;font-family:sans-serif;text-align:center;padding:20px;';
-      modal.innerHTML = `
-        <div style="background:#111722;border:1px solid #d4af37;border-radius:16px;padding:24px;max-width:320px;width:100%;">
-          <div id="md-spin-ring" style="width:68px;height:68px;margin:0 auto 14px;border-radius:50%;border:5px solid rgba(255,255,255,0.15);border-top-color:#d4af37;animation:mdSpin 1s linear infinite;"></div>
-          <div style="font-size:16px;font-weight:700;margin-bottom:6px;">قریبی ڈرائیور تلاش کیا جا رہا ہے</div>
-          <div id="md-dispatch-timer" style="font-size:22px;font-weight:800;color:#d4af37;">${secondsTotal}s</div>
-        </div>
-        <style>@keyframes mdSpin{to{transform:rotate(360deg)}}</style>
-      `;
-      document.body.appendChild(modal);
-    }
-
-    let left = secondsTotal;
-    const timerEl = document.getElementById('md-dispatch-timer');
-    if (timerEl) timerEl.textContent = left + 's';
-    modal.style.display = 'flex';
-
-    window.MahfuzLiveLocation.start();
-
-    const interval = setInterval(() => {
-      left -= 1;
-      if (timerEl) timerEl.textContent = Math.max(left, 0) + 's';
-      if (left <= 0) {
-        clearInterval(interval);
-        modal.style.display = 'none';
-        onComplete(window.MahfuzLiveLocation.latestCoords);
-      }
-    }, 1000);
-  };
-})();
-    </script>
-    
 </body>
 </html>
