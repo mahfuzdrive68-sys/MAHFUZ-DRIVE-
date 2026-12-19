@@ -1,65 +1,86 @@
 <!DOCTYPE html>
-<html lang="ur" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ایڈمن پینل - محفوظ ڈرائیو</title>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+    <title>Admin Panel - MAHFUZ DRIVE</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
       const supabaseUrl = 'https://iwqngknjyolswbfkflii.supabase.co';
       const supabaseKey = 'sb_publishable_thux2wgD6hfdumeYctpm_w_T-ppCKr1';
       const supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey);
 
-      // اپنا خفیہ پن کوڈ یہاں تبدیل کر سکتے ہیں
-      const ADMIN_PIN = "0786";
+      // Default Admin PIN (can also be changed inside Settings)
+      const DEFAULT_ADMIN_PIN = "9421";
+      const PIN_STORAGE_KEY = "mahfuz_admin_pin";
+
+      function getAdminPin() {
+        return (localStorage.getItem(PIN_STORAGE_KEY) || DEFAULT_ADMIN_PIN).toString().trim();
+      }
     </script>
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Noto Sans Arabic', sans-serif; }
-        body { background-color: #eef2f0; color: #222; padding-bottom: 40px; }
-        
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+        body { background-color: #eef2f0; color: #222; padding-bottom: 50px; }
+
         /* Login Screen */
         #login-screen { position: fixed; inset: 0; background: #06311b; color: white; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; z-index: 9999; }
-        .login-box { background: white; color: #333; padding: 25px; border-radius: 16px; width: 100%; max-width: 340px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
-        .login-box input { width: 100%; padding: 12px; font-size: 18px; text-align: center; letter-spacing: 5px; border: 2px solid #0b4d2c; border-radius: 8px; margin: 15px 0; }
-        
+        .login-box { background: white; color: #333; padding: 26px; border-radius: 16px; width: 100%; max-width: 350px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
+        .login-box input { width: 100%; padding: 12px; font-size: 18px; text-align: center; letter-spacing: 6px; border: 2px solid #0b4d2c; border-radius: 8px; margin: 15px 0; }
+
         /* Header */
-        .header { background: #06311b; color: white; padding: 18px 15px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
-        .header h1 { font-size: 18px; }
-        .btn-refresh { background: #d4af37; color: #000; border: none; padding: 6px 12px; border-radius: 6px; font-weight: 700; font-size: 12px; cursor: pointer; }
+        .header { background: #06311b; color: white; padding: 16px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; gap: 8px; }
+        .header h1 { font-size: 17px; }
+        .header-actions { display: flex; gap: 8px; }
+        .btn-refresh { background: #d4af37; color: #000; border: none; padding: 7px 12px; border-radius: 6px; font-weight: 700; font-size: 12px; cursor: pointer; }
+        .btn-logout { background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.3); padding: 7px 10px; border-radius: 6px; font-weight: 600; font-size: 12px; cursor: pointer; }
 
         /* Stats Grid */
         .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px; }
         .stat-card { background: white; padding: 12px 8px; border-radius: 10px; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
         .stat-num { font-size: 20px; font-weight: 700; color: #0b4d2c; }
-        .stat-lbl { font-size: 11px; color: #666; }
+        .stat-lbl { font-size: 11px; color: #666; margin-top: 2px; }
 
         /* Tabs */
-        .tabs { display: flex; background: white; margin: 0 12px 12px; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
-        .tab { flex: 1; padding: 12px 5px; text-align: center; font-size: 12px; font-weight: 700; cursor: pointer; border-bottom: 3px solid transparent; color: #666; }
+        .tabs { display: flex; background: white; margin: 0 12px 10px; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+        .tab { flex: 1; padding: 11px 4px; text-align: center; font-size: 12px; font-weight: 700; cursor: pointer; border-bottom: 3px solid transparent; color: #666; }
         .tab.active { color: #0b4d2c; border-bottom-color: #0b4d2c; background: #f4faf6; }
+
+        /* Toolbar */
+        .toolbar { display: flex; gap: 8px; margin: 0 12px 12px; }
+        .toolbar input, .toolbar select { padding: 9px 11px; border: 1px solid #d0d7d4; border-radius: 8px; font-size: 13px; background: white; }
+        .toolbar input { flex: 1; }
 
         /* Cards */
         .list-container { padding: 0 12px; }
-        .item-card { background: white; border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-right: 4px solid #0b4d2c; }
-        .item-card.pending { border-right-color: #e67e22; }
-        .item-card.completed { border-right-color: #27ae60; opacity: 0.85; }
-        .row { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 13px; }
-        .badge { padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+        .item-card { background: white; border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-left: 4px solid #0b4d2c; }
+        .item-card.pending { border-left-color: #e67e22; }
+        .item-card.completed { border-left-color: #27ae60; opacity: 0.9; }
+        .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 13px; gap: 8px; }
+        .badge { padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; white-space: nowrap; }
         .bg-orange { background: #fdebd0; color: #d35400; }
         .bg-green { background: #d4efdf; color: #1e8449; }
         .bg-red { background: #fadbd8; color: #c0392b; }
 
         .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-        .btn-sm { flex: 1; padding: 8px; border: none; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; text-align: center; text-decoration: none; }
+        .btn-sm { flex: 1; min-width: 80px; padding: 8px; border: none; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; text-align: center; text-decoration: none; }
         .btn-call { background: #2980b9; color: white; }
         .btn-ok { background: #27ae60; color: white; }
         .btn-warn { background: #e67e22; color: white; }
         .btn-del { background: #c0392b; color: white; }
+        .btn-sec { background: #546e7a; color: white; }
 
         /* Doc Images */
         .doc-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
         .doc-link { background: #f0f4f8; padding: 6px; border-radius: 6px; font-size: 11px; text-align: center; color: #2980b9; text-decoration: none; font-weight: 600; border: 1px solid #d0dce5; }
+
+        /* Settings Card */
+        .settings-card { background: white; border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); max-width: 480px; }
+        .settings-card label { display: block; font-size: 12px; font-weight: 700; color: #444; margin: 10px 0 5px; }
+        .settings-card input { width: 100%; padding: 10px; border: 1.5px solid #cbd5d0; border-radius: 8px; font-size: 14px; }
+
+        /* Toast */
+        #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #06311b; color: white; padding: 10px 18px; border-radius: 8px; font-size: 13px; font-weight: 600; display: none; z-index: 10000; box-shadow: 0 6px 18px rgba(0,0,0,0.25); }
     </style>
 </head>
 <body>
@@ -67,41 +88,55 @@
     <!-- LOGIN OVERLAY -->
     <div id="login-screen">
         <div class="login-box">
-            <h2 style="color:#0b4d2c; margin-bottom:5px;">🔐 ایڈمن لاگ ان</h2>
-            <p style="font-size:12px; color:#666;">صرف محفوظ ڈرائیو انتظامیہ کے لیے</p>
-            <input type="password" id="pin-input" maxlength="6" placeholder="••••">
-            <button class="btn-sm btn-ok" style="width:100%; padding:12px; font-size:14px;" onclick="checkPin()">کھولیں</button>
+            <h2 style="color:#0b4d2c; margin-bottom:5px;">Admin Login</h2>
+            <p style="font-size:12px; color:#666;">MAHFUZ DRIVE Control Access Only</p>
+            <input type="password" id="pin-input" maxlength="8" placeholder="••••" onkeydown="if(event.key==='Enter') checkPin()">
+            <button class="btn-sm btn-ok" style="width:100%; padding:12px; font-size:14px;" onclick="checkPin()">Unlock Panel</button>
         </div>
     </div>
 
     <!-- MAIN ADMIN DASHBOARD -->
     <div id="dashboard" style="display:none;">
         <div class="header">
-            <h1>🛡️ محفوظ ڈرائیو کنٹرول روم</h1>
-            <button class="btn-refresh" onclick="loadAllData()">🔄 تازہ کریں</button>
+            <h1>MAHFUZ DRIVE Admin</h1>
+            <div class="header-actions">
+                <button class="btn-refresh" onclick="loadAllData()">Refresh</button>
+                <button class="btn-logout" onclick="logoutAdmin()">Logout</button>
+            </div>
         </div>
 
         <!-- Summary Counters -->
         <div class="stats">
             <div class="stat-card">
                 <div class="stat-num" id="stat-bookings">0</div>
-                <div class="stat-lbl">نئی بکنگز</div>
+                <div class="stat-lbl">Pending Bookings</div>
             </div>
             <div class="stat-card">
                 <div class="stat-num" id="stat-drivers">0</div>
-                <div class="stat-lbl">دستیاب ڈرائیور</div>
+                <div class="stat-lbl">Available Drivers</div>
             </div>
             <div class="stat-card">
                 <div class="stat-num" id="stat-complaints">0</div>
-                <div class="stat-lbl">کل شکایات</div>
+                <div class="stat-lbl">Total Complaints</div>
             </div>
         </div>
 
         <!-- Section Tabs -->
         <div class="tabs">
-            <div class="tab active" onclick="switchSection('sec-bookings', this)">🚖 بکنگز</div>
-            <div class="tab" onclick="switchSection('sec-drivers', this)">🪪 ڈرائیورز</div>
-            <div class="tab" onclick="switchSection('sec-complaints', this)">⚠️ شکایات</div>
+            <div class="tab active" onclick="switchSection('sec-bookings', this)">Bookings</div>
+            <div class="tab" onclick="switchSection('sec-drivers', this)">Drivers</div>
+            <div class="tab" onclick="switchSection('sec-complaints', this)">Complaints</div>
+            <div class="tab" onclick="switchSection('sec-settings', this)">Settings</div>
+        </div>
+
+        <!-- Search & Filter Toolbar -->
+        <div class="toolbar" id="list-toolbar">
+            <input type="text" id="search-input" placeholder="Search by name, phone, city..." oninput="renderActiveSection()">
+            <select id="status-filter" onchange="renderActiveSection()">
+                <option value="all">All Status</option>
+                <option value="pending">Pending / Unapproved</option>
+                <option value="active">Completed / Approved</option>
+            </select>
         </div>
 
         <!-- 1. BOOKINGS SECTION -->
@@ -112,19 +147,63 @@
 
         <!-- 3. COMPLAINTS SECTION -->
         <div id="sec-complaints" class="list-container" style="display:none;"></div>
+
+        <!-- 4. SETTINGS SECTION -->
+        <div id="sec-settings" class="list-container" style="display:none;">
+            <div class="settings-card">
+                <h3 style="color:#0b4d2c; margin-bottom:4px;">Security Settings</h3>
+                <p style="font-size:12px; color:#666;">Change your admin PIN code (4 to 8 digits). Saved in this browser.</p>
+
+                <label for="current-pin">Current PIN</label>
+                <input type="password" id="current-pin" maxlength="8" placeholder="Enter current PIN">
+
+                <label for="new-pin">New PIN</label>
+                <input type="password" id="new-pin" maxlength="8" placeholder="Enter new PIN">
+
+                <label for="confirm-pin">Confirm New PIN</label>
+                <input type="password" id="confirm-pin" maxlength="8" placeholder="Re-enter new PIN">
+
+                <div class="actions" style="margin-top:14px;">
+                    <button class="btn-sm btn-ok" onclick="updateAdminPin()">Save New PIN</button>
+                    <button class="btn-sm btn-sec" onclick="resetAdminPin()">Reset Default</button>
+                </div>
+            </div>
+        </div>
     </div>
 
+    <div id="toast"></div>
+
     <script>
+        let cacheBookings = [];
+        let cacheDrivers = [];
+        let cacheComplaints = [];
+        let currentSection = 'sec-bookings';
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.style.display = 'block';
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2600);
+        }
+
         function checkPin() {
             const val = document.getElementById('pin-input').value.trim();
-            if (val === ADMIN_PIN.toString().trim()) {
+            if (val === getAdminPin()) {
                 sessionStorage.setItem('mahfuz_admin', 'true');
                 document.getElementById('login-screen').style.display = 'none';
                 document.getElementById('dashboard').style.display = 'block';
                 loadAllData();
             } else {
-                alert("❌ غلط پن کوڈ!");
+                alert("Incorrect PIN code!");
             }
+        }
+
+        function logoutAdmin() {
+            sessionStorage.removeItem('mahfuz_admin');
+            document.getElementById('pin-input').value = '';
+            document.getElementById('dashboard').style.display = 'none';
+            document.getElementById('login-screen').style.display = 'flex';
         }
 
         window.onload = function() {
@@ -136,144 +215,252 @@
         };
 
         function switchSection(secId, el) {
+            currentSection = secId;
             document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
             el.classList.add('active');
-            document.getElementById('sec-bookings').style.display = 'none';
-            document.getElementById('sec-drivers').style.display = 'none';
-            document.getElementById('sec-complaints').style.display = 'none';
-            document.getElementById(secId).style.display = 'block';
+
+            ['sec-bookings', 'sec-drivers', 'sec-complaints', 'sec-settings'].forEach(id => {
+                document.getElementById(id).style.display = (id === secId) ? 'block' : 'none';
+            });
+
+            document.getElementById('list-toolbar').style.display = (secId === 'sec-settings') ? 'none' : 'flex';
+            if (secId !== 'sec-settings') renderActiveSection();
+        }
+
+        function renderActiveSection() {
+            if (currentSection === 'sec-bookings') renderBookings();
+            if (currentSection === 'sec-drivers') renderDrivers();
+            if (currentSection === 'sec-complaints') renderComplaints();
+        }
+
+        function getFilters() {
+            return {
+                q: (document.getElementById('search-input').value || '').trim().toLowerCase(),
+                status: document.getElementById('status-filter').value
+            };
         }
 
         async function loadAllData() {
-            await loadBookings();
-            await loadDrivers();
-            await loadComplaints();
+            showToast('Syncing data...');
+            await Promise.all([loadBookings(), loadDrivers(), loadComplaints()]);
+            showToast('Data updated');
         }
 
-        // 1. بکنگز لوڈ کرنا
+        // 1. Load Bookings
         async function loadBookings() {
             const { data, error } = await supabaseClient.from('Bookings').select('*').order('created_at', { ascending: false });
             const box = document.getElementById('sec-bookings');
-            if (error) return box.innerHTML = `<p>خرابی: ${error.message}</p>`;
-
-            const pendingCount = data.filter(b => b.status === 'pending').length;
+            if (error) {
+                box.innerHTML = `<p style="color:#c0392b; padding:12px;">Error: ${error.message}</p>`;
+                return;
+            }
+            cacheBookings = data || [];
+            const pendingCount = cacheBookings.filter(b => b.status === 'pending').length;
             document.getElementById('stat-bookings').innerText = pendingCount;
+            renderBookings();
+        }
 
-            if (data.length === 0) return box.innerHTML = `<p style="text-align:center; padding:20px; color:#666;">ابھی کوئی بکنگ موجود نہیں۔</p>`;
+        function renderBookings() {
+            const box = document.getElementById('sec-bookings');
+            const { q, status } = getFilters();
 
-            box.innerHTML = data.map(b => `
+            const filtered = cacheBookings.filter(b => {
+                const matchesStatus =
+                    status === 'all' ||
+                    (status === 'pending' && b.status !== 'completed') ||
+                    (status === 'active' && b.status === 'completed');
+                const hay = `${b.name || ''} ${b.phone || ''} ${b.city || ''} ${b.pickup_location || ''} ${b.drop_location || ''}`.toLowerCase();
+                return matchesStatus && (!q || hay.includes(q));
+            });
+
+            if (filtered.length === 0) {
+                box.innerHTML = `<p style="text-align:center; padding:20px; color:#666;">No bookings found.</p>`;
+                return;
+            }
+
+            box.innerHTML = filtered.map(b => `
                 <div class="item-card ${b.status === 'completed' ? 'completed' : 'pending'}">
                     <div class="row">
-                        <strong>👤 ${b.name || 'نامعلوم'} (${b.vehicle_type || 'سواری'})</strong>
+                        <strong>${b.name || 'Unknown'} (${b.vehicle_type || 'Passenger'})</strong>
                         <span class="badge ${b.status === 'completed' ? 'bg-green' : 'bg-orange'}">
-                            ${b.status === 'completed' ? 'مکمل ہو گئی' : 'نئی بکنگ'}
+                            ${b.status === 'completed' ? 'Completed' : 'Pending'}
                         </span>
                     </div>
                     <div class="row" style="color:#555; font-size:12px;">
-                        <span>🏙️ ${b.city || ''} (${b.ride_type || ''})</span>
-                        <span>📞 ${b.phone || ''}</span>
+                        <span>${b.city || '-'} (${b.ride_type || '-'})</span>
+                        <span>${b.phone || '-'}</span>
                     </div>
                     <div style="background:#f8f9fa; padding:8px; border-radius:6px; font-size:12px; margin:6px 0;">
-                        <div>🟢 <b>پک اپ:</b> ${b.pickup_location || '-'}</div>
-                        <div style="margin-top:4px;">🔴 <b>منزل (ڈراپ):</b> ${b.drop_location || '-'}</div>
+                        <div><b>Pickup:</b> ${b.pickup_location || '-'}</div>
+                        <div style="margin-top:4px;"><b>Drop-off:</b> ${b.drop_location || '-'}</div>
                     </div>
                     <div class="actions">
-                        <a href="tel:${b.phone}" class="btn-sm btn-call">📞 کال کریں</a>
-                        ${b.status !== 'completed' ? `<button class="btn-sm btn-ok" onclick="completeBooking(${b.id})">✅ سفر مکمل</button>` : ''}
-                        <button class="btn-sm btn-del" onclick="deleteRow('Bookings', ${b.id})">🗑️ حذف</button>
+                        <a href="tel:${b.phone || ''}" class="btn-sm btn-call">Call</a>
+                        ${b.status !== 'completed' ? `<button class="btn-sm btn-ok" onclick="completeBooking(${b.id})">Mark Completed</button>` : ''}
+                        <button class="btn-sm btn-del" onclick="deleteRow('Bookings', ${b.id})">Delete</button>
                     </div>
                 </div>
             `).join('');
         }
 
-        // 2. ڈرائیورز لوڈ کرنا
+        // 2. Load Drivers
         async function loadDrivers() {
             const { data, error } = await supabaseClient.from('Drivers').select('*').order('created_at', { ascending: false });
             const box = document.getElementById('sec-drivers');
-            if (error) return box.innerHTML = `<p>خرابی: ${error.message}</p>`;
-
-            const availCount = data.filter(d => d.is_available === true && d.status === 'approved').length;
+            if (error) {
+                box.innerHTML = `<p style="color:#c0392b; padding:12px;">Error: ${error.message}</p>`;
+                return;
+            }
+            cacheDrivers = data || [];
+            const availCount = cacheDrivers.filter(d => d.is_available === true && d.status === 'approved').length;
             document.getElementById('stat-drivers').innerText = availCount;
+            renderDrivers();
+        }
 
-            if (data.length === 0) return box.innerHTML = `<p style="text-align:center; padding:20px; color:#666;">کوئی ڈرائیور رجسٹرڈ نہیں۔</p>`;
+        function renderDrivers() {
+            const box = document.getElementById('sec-drivers');
+            const { q, status } = getFilters();
 
-            box.innerHTML = data.map(d => `
+            const filtered = cacheDrivers.filter(d => {
+                const matchesStatus =
+                    status === 'all' ||
+                    (status === 'pending' && d.status !== 'approved') ||
+                    (status === 'active' && d.status === 'approved');
+                const hay = `${d.name || ''} ${d.phone || ''} ${d.city || ''} ${d.vehicle || ''} ${d.cnic_number || ''} ${d.license_number || ''}`.toLowerCase();
+                return matchesStatus && (!q || hay.includes(q));
+            });
+
+            if (filtered.length === 0) {
+                box.innerHTML = `<p style="text-align:center; padding:20px; color:#666;">No drivers registered.</p>`;
+                return;
+            }
+
+            box.innerHTML = filtered.map(d => `
                 <div class="item-card ${d.status === 'approved' ? 'completed' : 'pending'}">
                     <div class="row">
-                        <strong>🚘 ${d.name} (${d.vehicle})</strong>
+                        <strong>${d.name || 'Driver'} (${d.vehicle || '-'})</strong>
                         <span class="badge ${d.status === 'approved' ? 'bg-green' : 'bg-orange'}">
-                            ${d.status === 'approved' ? 'تصدیق شدہ' : 'تصدیق باقی'}
+                            ${d.status === 'approved' ? 'Approved' : 'Pending Verification'}
                         </span>
                     </div>
                     <div style="font-size:12px; color:#444; line-height:1.6;">
-                        <div>🏙️ <b>شہر:</b> ${d.city || '-'} | 📞 <b>فون:</b> ${d.phone}</div>
-                        <div>🪪 <b>شناختی کارڈ:</b> ${d.cnic_number || '-'} | <b>لائسنس:</b> ${d.license_number || '-'}</div>
-                        <div>🟢 <b>موجودہ حالت:</b> ${d.is_available ? 'آن لائن (فارغ)' : 'آف لائن / مصروف'}</div>
+                        <div><b>City:</b> ${d.city || '-'} | <b>Phone:</b> ${d.phone || '-'}</div>
+                        <div><b>CNIC:</b> ${d.cnic_number || '-'} | <b>License:</b> ${d.license_number || '-'}</div>
+                        <div><b>Availability:</b> ${d.is_available ? 'Online (Available)' : 'Offline / Busy'}</div>
                     </div>
-                    
+
                     ${d.cnic_front_url ? `
                     <div class="doc-grid">
-                        <a href="${d.cnic_front_url}" target="_blank" class="doc-link">🖼️ شناختی کارڈ (فرنٹ)</a>
-                        <a href="${d.cnic_back_url}" target="_blank" class="doc-link">🖼️ شناختی کارڈ (بیک)</a>
-                        <a href="${d.license_front_url}" target="_blank" class="doc-link">🖼️ لائسنس (فرنٹ)</a>
-                        <a href="${d.license_back_url}" target="_blank" class="doc-link">🖼️ لائسنس (بیک)</a>
+                        <a href="${d.cnic_front_url}" target="_blank" class="doc-link">CNIC Front</a>
+                        <a href="${d.cnic_back_url || '#'}" target="_blank" class="doc-link">CNIC Back</a>
+                        <a href="${d.license_front_url || '#'}" target="_blank" class="doc-link">License Front</a>
+                        <a href="${d.license_back_url || '#'}" target="_blank" class="doc-link">License Back</a>
                     </div>` : ''}
 
                     <div class="actions">
-                        <a href="tel:${d.phone}" class="btn-sm btn-call">📞 کال</a>
-                        ${d.status !== 'approved' ? `<button class="btn-sm btn-ok" onclick="approveDriver(${d.id})">✅ منظور کریں</button>` : ''}
+                        <a href="tel:${d.phone || ''}" class="btn-sm btn-call">Call</a>
+                        ${d.status !== 'approved' ? `<button class="btn-sm btn-ok" onclick="approveDriver(${d.id})">Approve</button>` : ''}
                         <button class="btn-sm btn-warn" onclick="toggleDriverAvail(${d.id}, ${!d.is_available})">
-                            ${d.is_available ? '🔴 مصروف کریں' : '🟢 دستیاب کریں'}
+                            ${d.is_available ? 'Set Busy' : 'Set Available'}
                         </button>
-                        <button class="btn-sm btn-del" onclick="deleteRow('Drivers', ${d.id})">🗑️</button>
+                        <button class="btn-sm btn-del" onclick="deleteRow('Drivers', ${d.id})">Delete</button>
                     </div>
                 </div>
             `).join('');
         }
 
-        // 3. شکایات لوڈ کرنا
+        // 3. Load Complaints
         async function loadComplaints() {
             const { data, error } = await supabaseClient.from('Complaints').select('*').order('created_at', { ascending: false });
             const box = document.getElementById('sec-complaints');
-            if (error) return box.innerHTML = `<p>خرابی: ${error.message}</p>`;
+            if (error) {
+                box.innerHTML = `<p style="color:#c0392b; padding:12px;">Error: ${error.message}</p>`;
+                return;
+            }
+            cacheComplaints = data || [];
+            document.getElementById('stat-complaints').innerText = cacheComplaints.length;
+            renderComplaints();
+        }
 
-            document.getElementById('stat-complaints').innerText = data.length;
-            if (data.length === 0) return box.innerHTML = `<p style="text-align:center; padding:20px; color:#666;">کوئی شکایت موجود نہیں۔</p>`;
+        function renderComplaints() {
+            const box = document.getElementById('sec-complaints');
+            const { q } = getFilters();
 
-            box.innerHTML = data.map(c => `
-                <div class="item-card" style="border-right-color:#c0392b;">
+            const filtered = cacheComplaints.filter(c => {
+                const hay = `${c.name || ''} ${c.phone || ''} ${c.complaint_text || ''}`.toLowerCase();
+                return !q || hay.includes(q);
+            });
+
+            if (filtered.length === 0) {
+                box.innerHTML = `<p style="text-align:center; padding:20px; color:#666;">No complaints found.</p>`;
+                return;
+            }
+
+            box.innerHTML = filtered.map(c => `
+                <div class="item-card" style="border-left-color:#c0392b;">
                     <div class="row">
-                        <strong>⚠️ ${c.name || 'صارف'}</strong>
-                        <span>📞 ${c.phone || ''}</span>
+                        <strong>${c.name || 'User'}</strong>
+                        <span>${c.phone || '-'}</span>
                     </div>
                     <p style="font-size:13px; background:#fff5f5; padding:8px; border-radius:6px; margin:6px 0;">${c.complaint_text || ''}</p>
                     <div class="actions">
-                        <a href="tel:${c.phone}" class="btn-sm btn-call">📞 رابطہ کریں</a>
-                        <button class="btn-sm btn-del" onclick="deleteRow('Complaints', ${c.id})">🗑️ حل ہو گئی / حذف</button>
+                        <a href="tel:${c.phone || ''}" class="btn-sm btn-call">Contact</a>
+                        <button class="btn-sm btn-del" onclick="deleteRow('Complaints', ${c.id})">Resolve & Delete</button>
                     </div>
                 </div>
             `).join('');
         }
 
         async function completeBooking(id) {
-            await supabaseClient.from('Bookings').update({ status: 'completed' }).eq('id', id);
+            const { error } = await supabaseClient.from('Bookings').update({ status: 'completed' }).eq('id', id);
+            if (error) return alert('Update failed: ' + error.message);
+            showToast('Booking marked completed');
             loadBookings();
         }
 
         async function approveDriver(id) {
-            await supabaseClient.from('Drivers').update({ status: 'approved', is_available: true }).eq('id', id);
+            const { error } = await supabaseClient.from('Drivers').update({ status: 'approved', is_available: true }).eq('id', id);
+            if (error) return alert('Approval failed: ' + error.message);
+            showToast('Driver approved');
             loadDrivers();
         }
 
         async function toggleDriverAvail(id, newState) {
-            await supabaseClient.from('Drivers').update({ is_available: newState }).eq('id', id);
+            const { error } = await supabaseClient.from('Drivers').update({ is_available: newState }).eq('id', id);
+            if (error) return alert('Status update failed: ' + error.message);
+            showToast('Availability updated');
             loadDrivers();
         }
 
         async function deleteRow(table, id) {
-            if (!confirm("کیا آپ واقعی یہ ریکارڈ حذف کرنا چاہتے ہیں؟")) return;
-            await supabaseClient.from(table).delete().eq('id', id);
+            if (!confirm("Are you sure you want to delete this record?")) return;
+            const { error } = await supabaseClient.from(table).delete().eq('id', id);
+            if (error) return alert('Delete failed: ' + error.message);
+            showToast('Record deleted');
             loadAllData();
+        }
+
+        // Settings: Change / Reset Admin PIN
+        function updateAdminPin() {
+            const cur = document.getElementById('current-pin').value.trim();
+            const next = document.getElementById('new-pin').value.trim();
+            const conf = document.getElementById('confirm-pin').value.trim();
+
+            if (cur !== getAdminPin()) return alert("Current PIN is incorrect.");
+            if (!/^\d{4,8}$/.test(next)) return alert("New PIN must be 4 to 8 digits.");
+            if (next !== conf) return alert("New PIN and confirmation do not match.");
+
+            localStorage.setItem(PIN_STORAGE_KEY, next);
+            document.getElementById('current-pin').value = '';
+            document.getElementById('new-pin').value = '';
+            document.getElementById('confirm-pin').value = '';
+            showToast('Admin PIN updated successfully');
+        }
+
+        function resetAdminPin() {
+            if (!confirm("Reset PIN back to default (9421)?")) return;
+            localStorage.removeItem(PIN_STORAGE_KEY);
+            showToast('PIN reset to 9421');
         }
     </script>
 </body>
